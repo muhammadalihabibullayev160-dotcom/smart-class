@@ -20,8 +20,8 @@ Maktab IT administratori tasdiqlagan, IP manzilga mos va qurilmalar ishonadigan 
 
 ## Holat
 
-Bu boshlang‘ich prototip. Xabar, topshiriq va havola yuborish, guruhlar, qo‘lda ulanish tasdig‘i, rollar, tarix, uch til va mavzular ishlaydi. 10 KB gacha TXT matn fayli yuborish sinov rejimida mavjud. Boshqa fayl turlari, ekran almashish, Windows boshqaruv integratsiyasi va EXE o‘rnatish ustalari hali tayyor emas. Windows qurilmalarida mahsulotning to‘liq sinovi va xavfsizlik tekshiruvi kerak.
+Bu boshlang‘ich prototip. Xabar, topshiriq va havola yuborish, guruhlar, qo‘lda ulanish tasdig‘i, rollar, tarix, uch til va mavzular ishlaydi. 10 KB gacha TXT matn fayli yuborish sinov rejimida mavjud. Boshqa fayl turlari, ekran almashish, Windows boshqaruv integratsiyasi hali tayyor emas. Windows qurilmalarida mahsulotning to‘liq sinovi va xavfsizlik tekshiruvi kerak.
 
 ## Windows EXE
 
-GitHub Actions sahifasidagi Windows EXE ish jarayoni ikkita portativ EXE yig‘adi. SmartClass-Teacher.exe ishga tushganda parol yaratish so‘raladi; server tayyor bo‘lgach brauzer ochiladi. SmartClass-Student.exe sinf manzilini brauzerda ochadi. Python o‘rnatish EXE foydalanuvchisiga kerak emas. O‘rnatish ustasi bu versiyada mavjud emas.
+GitHub Actions orqali SmartClass-Pro-Setup.exe nomli bitta o‘rnatuvchi yig‘iladi. O‘rnatish vaqtida Admin (o‘qituvchi) yoki User (o‘quvchi) rejimini tanlang. Ish stolidagi SmartClass Pro yorlig‘i tanlangan rejimni ishga tushiradi. Admin rejimida sinf paroli yaratiladi, User rejimida o‘qituvchi bergan tasdiqlangan HTTPS sinf manzili ochiladi. Python alohida o‘rnatilmaydi. Admin rejimi Windows administrator huquqlarini talab qilmaydi.
