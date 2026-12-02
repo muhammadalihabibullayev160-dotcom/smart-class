@@ -38,6 +38,12 @@ with tempfile.TemporaryDirectory() as folder:
         received=req(student,'/state')['messages'][-1]
         assert received['filename']=='worksheet.txt' and base64.b64decode(received['content'])==b'Classroom worksheet'
         print('PASS: classroom document transfer')
+        req(student,'/leave-request',{})
+        assert req(teacher,'/state')['students'][0]['leave']=='pending'
+        req(student,'/leave-response',{'id':ident,'decision':'approved'},403)
+        req(teacher,'/leave-response',{'id':ident,'decision':'approved'})
+        assert req(student,'/state')['student']['leave']=='approved'
+        print('PASS: voluntary leave requests')
         assert (Path(folder)/'classroom.json').exists()
         print('PASS: login, roles, approval, groups, messaging, link validation, history')
     finally:
