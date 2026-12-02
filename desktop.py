@@ -95,7 +95,7 @@ class Desktop:
         self.server = None
         self.client = None
         self.root = tk.Tk()
-        self.root.title("SmartClass Pro v0.8 — " + ("Admin" if role == "admin" else "User"))
+        self.root.title("SmartClass Pro v0.9 — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
         self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
@@ -147,16 +147,15 @@ class Desktop:
         if self.role == "admin":
             self.password = self.field("Yangi sinf paroli (kamida 12 belgi)", secret=True)
         else:
-            self.address = self.field("O‘qituvchi bergan HTTPS manzil")
+            self.address = self.field("O‘qituvchidan olingan taklif havolasi", secret=True)
             self.name = self.field("Ismingiz")
-            self.password = self.field("Ulanish kodi", secret=True)
         ttk.Button(self.body, text="Boshlash", style="Accent.TButton",
                    command=self.connect).pack(anchor="w", pady=20)
 
     def connect(self):
-        password = self.password.get().strip()
         try:
             if self.role == "admin":
+                password = self.password.get().strip()
                 if len(password) < 12:
                     raise ValueError("Parol kamida 12 belgi bo‘lsin.")
                 import server
@@ -168,12 +167,12 @@ class Desktop:
             else:
                 address = self.address.get().strip()
                 url = urlsplit(address)
-                if not url.hostname or url.username or url.password or url.path not in ("", "/") or url.query or url.fragment:
+                if not url.hostname or url.username or url.password or url.path not in ("", "/") or url.query or not url.fragment:
                     raise ValueError("To‘g‘ri sinf manzilini kiriting.")
                 if url.scheme != "https" and not (url.scheme == "http" and url.hostname == "127.0.0.1"):
                     raise ValueError("Tasdiqlangan HTTPS manzil zarur.")
-                self.client = Client(address)
-                self.client.request("/login", {"role":"student", "name":self.name.get(), "code":password})
+                self.client = Client(url._replace(fragment="").geturl())
+                self.client.request("/login", {"role":"student", "name":self.name.get(), "code":url.fragment})
         except Exception as exc:
             if self.server:
                 self.server.shutdown()
@@ -225,6 +224,7 @@ class Desktop:
         self.preview.pack(fill="both", expand=True, pady=8)
         self.code = tk.Label(preview, text="", bg=PANEL, fg=BLUE)
         self.code.pack(anchor="w")
+        ttk.Button(preview, text="Taklif havolasini nusxalash", command=self.copy_invite).pack(anchor="w", pady=(5,0))
         actions = ttk.Frame(middle)
         actions.pack(side="left", fill="both", expand=True)
         commands = [
@@ -277,6 +277,15 @@ class Desktop:
             tk.Button(sidebar, text=label, command=command, bg=PANEL, fg=INK, anchor="w", activebackground="#203657", activeforeground=BLUE,
                       relief="flat", padx=12, pady=12, font=("Segoe UI", 11, "bold")).pack(fill="x", padx=8, pady=3)
         self.render_cards()
+
+    def copy_invite(self):
+        code = self.class_data.get("code")
+        if not code:
+            self.status.set("Sinf hali tayyor emas.")
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.client.address + "/#" + code)
+        self.status.set("Taklif havolasi nusxalandi.")
 
     def set_filter(self, value):
         self.filter.set(value)
@@ -458,7 +467,7 @@ class Desktop:
             data=self.client.request("/state")
             if self.role=="admin":
                 self.class_data=data
-                self.code.configure(text="Ulanish kodi: "+data["code"])
+                self.code.configure(text="Sinf manzili: "+self.client.address)
                 devices=data["students"]
                 elapsed=int(time.monotonic()-self.started)
                 values=(len(devices),sum(self.device_status(d)=="Onlayn" for d in devices),
