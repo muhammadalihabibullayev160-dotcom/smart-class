@@ -87,8 +87,24 @@ class Handler(BaseHTTPRequestHandler):
                 sessions[token] = s
                 return self.reply(200,{},token)
             s = self.session()
+            if self.path == '/leave-request':
+                if not s or s['role'] != 'student':
+                    return self.reply(403,{})
+                st = students[s['id']]
+                if st.get('leave') != 'pending':
+                    st['leave'] = 'pending'
+                    log('Darsdan chiqish so‘rovi: '+st['name'])
+                return self.reply(200,{})
             if not s or s['role'] != 'teacher':
                 return self.reply(403,{})
+            if self.path == '/leave-response':
+                st = students.get(p.get('id'))
+                decision = p.get('decision')
+                if not st or st.get('leave') != 'pending' or decision not in ('approved','declined'):
+                    return self.reply(400,{})
+                st['leave'] = decision
+                log('Chiqish so‘rovi '+('tasdiqlandi' if decision == 'approved' else 'rad etildi')+': '+st['name'])
+                return self.reply(200,{})
             if self.path == '/group':
                 name = str(p.get('name','')).strip()[:80]
                 if name and name not in data['groups']:
