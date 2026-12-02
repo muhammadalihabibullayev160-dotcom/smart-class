@@ -1,5 +1,4 @@
 @echo off
 cd /d "%~dp0"
-start "" "http://127.0.0.1:8765"
-py -3 server.py
+py -3 launcher.py --role admin
 pause
