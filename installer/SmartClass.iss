@@ -1,7 +1,7 @@
 [Setup]
 AppId=SmartClassPro
 AppName=SmartClass Pro
-AppVersion=0.4
+AppVersion=0.5
 DefaultDirName={localappdata}\Programs\SmartClass Pro
 DefaultGroupName=SmartClass Pro
 PrivilegesRequired=lowest
