@@ -20,6 +20,64 @@ GREEN = "#46f2b0"
 AMBER = "#ffc66d"
 
 
+class NeonPanel(tk.Frame):
+    """A layered accent border with clipped circuit details."""
+    def __init__(self, parent, accent=BLUE, padding=12):
+        super().__init__(parent, bg=BG)
+        self.surface = tk.Canvas(self, bg=BG, highlightthickness=0)
+        self.surface.place(relwidth=1, relheight=1)
+        self.content = tk.Frame(self, bg=PANEL)
+        self.content.pack(fill="both", expand=True, padx=padding, pady=padding)
+        self.accent = accent
+        self.bind("<Configure>", self.paint)
+
+    def paint(self, event):
+        c = self.surface
+        c.delete("all")
+        w, h = event.width, event.height
+        if w < 30 or h < 30:
+            return
+        for inset, color, width in ((2, "#172741", 5), (5, "#23365b", 3), (7, self.accent, 1)):
+            a = inset
+            points = (a+10,a,w-a-10,a,w-a,a+10,w-a,h-a-10,w-a-10,h-a,a+10,h-a,a,h-a-10,a,a+10,a+10,a)
+            c.create_line(*points, fill=color, width=width)
+        c.create_line(12,7, min(w//3,100),7, fill=self.accent, width=3)
+        c.create_line(w-12,h-7,max(w*2//3,w-100),h-7,fill=self.accent,width=3)
+
+
+class NeonTile(tk.Canvas):
+    def __init__(self, parent, label, command, accent, icon):
+        super().__init__(parent, bg=BG, highlightthickness=0, width=125, height=94,
+                         cursor="hand2", takefocus=True)
+        self.label, self.command, self.accent, self.icon = label, command, accent, icon
+        self.hover = False
+        self.bind("<Configure>", self.draw)
+        self.bind("<Enter>", lambda event: self.set_hover(True))
+        self.bind("<Leave>", lambda event: self.set_hover(False))
+        self.bind("<Button-1>", lambda event: self.command())
+        self.bind("<Return>", lambda event: self.command())
+        self.bind("<space>", lambda event: self.command())
+        self.bind("<FocusIn>", lambda event: self.draw())
+        self.bind("<FocusOut>", lambda event: self.draw())
+
+    def set_hover(self, value):
+        self.hover = value
+        self.draw()
+
+    def draw(self, event=None):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 24 or h < 24:
+            return
+        fill = "#243850" if self.hover else "#151d32"
+        self.create_rectangle(3,3,w-3,h-3,fill=fill,outline="#24354e",width=5)
+        self.create_rectangle(6,6,w-6,h-6,outline=self.accent,width=2 if self.hover or self.focus_get()==self else 1)
+        self.create_line(8,8,32,8,fill=self.accent,width=3)
+        self.create_line(w-32,h-8,w-8,h-8,fill=self.accent,width=3)
+        self.create_text(w/2,h*.34,text=self.icon,fill=self.accent,font=("Segoe UI",21,"bold"))
+        self.create_text(w/2,h*.72,text=self.label,fill=INK,width=max(20,w-18),font=("Segoe UI",10,"bold"))
+
+
 class Client:
     def __init__(self, address):
         self.address = address.rstrip("/")
@@ -42,6 +100,7 @@ class Desktop:
         self.root = tk.Tk()
         self.root.title("SmartClass Pro — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
+        self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
         self.root.configure(bg=BG)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -66,14 +125,14 @@ class Desktop:
         style.configure("Vertical.TScrollbar", background=PANEL, troughcolor=BG, arrowcolor=BLUE)
         style.configure("Treeview", font=("Segoe UI", 11), rowheight=32,
                         background=PANEL, fieldbackground=PANEL, foreground=INK)
-        self.header = ttk.Frame(self.root, padding=22)
+        self.header = ttk.Frame(self.root, padding=(22, 14))
         self.header.pack(fill="x")
         tk.Label(self.header, text="SC", font=("Segoe UI", 19, "bold"), bg=BLUE, fg=BG, padx=10, pady=5).pack(side="left", padx=(0, 12))
         ttk.Label(self.header, text="SmartClass Pro", font=("Segoe UI", 25, "bold")).pack(side="left")
         tk.Label(self.header, text="●  "+role.upper(), bg=PANEL, fg=GREEN, padx=16, pady=9,
                  font=("Segoe UI", 11, "bold")).pack(side="right")
         tk.Frame(self.root, bg=BORDER, height=1).pack(fill="x")
-        self.body = ttk.Frame(self.root, padding=22)
+        self.body = ttk.Frame(self.root, padding=(14, 12))
         self.body.pack(fill="both", expand=True)
         self.status = tk.StringVar(value="")
         ttk.Label(self.root, textvariable=self.status, padding=12).pack(fill="x")
@@ -140,7 +199,7 @@ class Desktop:
         self.started = time.monotonic()
         self.filter = tk.StringVar(value="Barchasi")
         self.search = tk.StringVar()
-        sidebar = tk.Frame(self.body, bg="#0d1425", width=185)
+        sidebar = tk.Frame(self.body, bg="#0d1425", width=180, highlightthickness=1, highlightbackground="#275472")
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
         tk.Label(sidebar, text="▣  SINF NAZORATI", bg="#0d1425", fg=INK,
@@ -151,16 +210,18 @@ class Desktop:
         self.stats.pack(fill="x")
         self.metrics = []
         for title in ("Jami o‘quvchilar", "Onlayn", "Tasdiq kutilmoqda", "Dars sessiyasi"):
-            card = tk.Frame(self.stats, bg=PANEL, padx=14, pady=12, highlightthickness=1, highlightbackground=BORDER)
-            card.pack(side="left", fill="x", expand=True, padx=5)
+            shell = NeonPanel(self.stats, accent=(BLUE,GREEN,AMBER,VIOLET)[len(self.metrics)], padding=12)
+            shell.pack(side="left", fill="x", expand=True, padx=3)
+            card = shell.content
             tk.Label(card, text=title, bg=PANEL, fg=MUTED).pack(anchor="w")
-            value = tk.Label(card, text="0", bg=PANEL, fg=(BLUE, GREEN, AMBER, VIOLET)[len(self.metrics)], font=("Segoe UI", 24, "bold"))
+            value = tk.Label(card, text="0", bg=PANEL, fg=(BLUE, GREEN, AMBER, VIOLET)[len(self.metrics)], font=("Consolas", 24, "bold"))
             value.pack(anchor="w")
             self.metrics.append(value)
         middle = ttk.Frame(main)
         middle.pack(fill="x", pady=12)
-        preview = tk.Frame(middle, bg=PANEL, padx=18, pady=14, highlightthickness=1, highlightbackground="#09799a")
-        preview.pack(side="left", fill="both", expand=True, padx=(5, 10))
+        preview_shell = NeonPanel(middle, BLUE, padding=14)
+        preview_shell.pack(side="left", fill="both", expand=True, padx=(3, 8))
+        preview = preview_shell.content
         tk.Label(preview, text="Tanlangan o‘quvchi", bg=PANEL, fg=INK, font=("Segoe UI", 13, "bold")).pack(anchor="w")
         self.preview = tk.Label(preview, text="▣\nO‘quvchini tanlang", bg="#10253d", fg=BLUE,
                                 font=("Segoe UI", 18, "bold"), height=5, wraplength=350)
@@ -176,16 +237,17 @@ class Desktop:
             ("↗ Barchaga havola", lambda: self.compose("link", True)), ("▥ Hisobot", self.report_dialog),
         ]
         for i, (label, command) in enumerate(commands):
-            button = tk.Button(actions, text=label, command=command, bg="#102239" if i % 2 == 0 else "#211b3b",
-                               fg=BLUE if i % 2 == 0 else VIOLET, activebackground=BLUE, activeforeground=BG, relief="flat",
-                               highlightthickness=1, highlightbackground="#16647a" if i % 2 == 0 else "#604598",
-                               font=("Segoe UI", 12, "bold"), height=3, wraplength=125)
+            icon, title = label.split(" ", 1)
+            accent = (VIOLET, "#ff75c8", BLUE, "#54a7ff")[i % 4]
+            button = NeonTile(actions, title, command, accent, icon)
             button.grid(row=i//4, column=i%4, sticky="nsew", padx=4, pady=4)
         for i in range(4):
             actions.columnconfigure(i, weight=1)
         for i in range(2):
             actions.rowconfigure(i, weight=1)
-        roster = tk.Frame(main, bg=BG, padx=12, pady=10)
+        roster_shell = NeonPanel(main, "#a96dff", padding=14)
+        roster_shell.pack(fill="both", expand=True)
+        roster = tk.Frame(roster_shell.content, bg=BG, padx=8, pady=8)
         roster.pack(fill="both", expand=True)
         toolbar = tk.Frame(roster, bg=BG)
         toolbar.pack(fill="x")
@@ -249,7 +311,12 @@ class Desktop:
         for col in range(6):
             self.cards.columnconfigure(col, weight=1, uniform="device")
         if not devices:
-            tk.Label(self.cards, text="Hozircha o‘quvchilar yo‘q", bg=BG, fg=MUTED).grid(row=0,column=0,pady=28)
+            text = "Qidiruv bo‘yicha natija yo‘q" if self.class_data["students"] else "Hozircha o‘quvchilar yo‘q"
+            empty = tk.Frame(self.cards, bg=PANEL, highlightthickness=1, highlightbackground=BORDER)
+            empty.grid(row=0, column=0, columnspan=6, sticky="ew", pady=12, padx=8)
+            tk.Label(empty,text="▣",fg=BLUE,bg=PANEL,font=("Segoe UI",32)).pack(pady=(30,6))
+            tk.Label(empty,text=text,fg=INK,bg=PANEL,font=("Segoe UI",17,"bold")).pack()
+            tk.Label(empty,text="Ulanish kodi orqali sinfga qo‘shiling.",fg=MUTED,bg=PANEL).pack(pady=(8,30))
         self.roster_title.configure(text=f"O‘quvchilar ({len(devices)})")
         selected = next((d for d in self.class_data["students"] if d["id"]==self.selected_id), None)
         self.preview.configure(text=f"▣\n{selected['name']}\n{self.device_status(selected)}  •  {selected['group'] or 'Guruhsiz'}" if selected else "▣\nO‘quvchini tanlang")
