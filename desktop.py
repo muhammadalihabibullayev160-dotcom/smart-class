@@ -96,7 +96,7 @@ class Desktop:
         self.server = None
         self.client = None
         self.root = tk.Tk()
-        self.root.title("SmartClass Pro v1.0 — " + ("Admin" if role == "admin" else "User"))
+        self.root.title("SmartClass Pro v1.1 — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
         self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
@@ -273,7 +273,7 @@ class Desktop:
                                ("♙ O‘quvchilar", lambda: self.set_filter("Barchasi")),
                                ("▣ Onlayn qurilmalar", lambda: self.set_filter("Onlayn")),
                                ("＋ Guruhlar", self.group_dialog), ("✉ Xabarlar", lambda: self.compose("message")),
-                               ("▥ Hisobot", self.report_dialog)):
+                               ("▥ Hisobot", self.report_dialog), ("↪ Chiqish so‘rovlari", self.leave_dialog)):
             tk.Button(sidebar, text=label, command=command, bg=PANEL, fg=INK, anchor="w", activebackground="#203657", activeforeground=BLUE,
                       relief="flat", padx=12, pady=12, font=("Segoe UI", 11, "bold")).pack(fill="x", padx=8, pady=3)
         self.render_cards()
@@ -310,6 +310,8 @@ class Desktop:
             tile = tk.Label(card, text="▣\n"+status, bg="#2169aa" if status=="Onlayn" else "#526985",
                             fg="#c6ffe7" if status=="Onlayn" else "#ffe2a6" if status=="Kutilmoqda" else "#e4edf8", height=3, font=("Segoe UI", 12, "bold"))
             tile.pack(fill="x")
+            if d.get("leave") == "pending":
+                tk.Label(card,text="Chiqish so‘rovi",bg="#ffffff",fg="#a35b00").pack(fill="x")
             name = tk.Label(card, text=d["name"], bg="#ffffff", fg="#102747", anchor="w", font=("Segoe UI", 10, "bold"))
             name.pack(fill="x", pady=4)
             for element in (card, tile, name):
@@ -413,6 +415,23 @@ class Desktop:
         for entry in reversed(self.class_data["history"]):
             history.insert("end",entry["time"]+"  "+entry["event"])
 
+    def leave_dialog(self):
+        pending = [student for student in self.class_data["students"] if student.get("leave") == "pending"]
+        if not pending:
+            messagebox.showinfo("Chiqish so‘rovlari", "Yangi so‘rovlar yo‘q.", parent=self.root)
+            return
+        for student in pending:
+            result = messagebox.askyesnocancel("Darsdan chiqish so‘rovi",
+                student["name"] + " darsdan chiqishni so‘rayapti. Tasdiqlaysizmi?", parent=self.root)
+            if result is None:
+                break
+            self.update_action("/leave-response", {"id":student["id"],
+                "decision":"approved" if result else "declined"})
+
+    def request_leave(self):
+        if self.update_action("/leave-request", {}):
+            self.leave_status.set("O‘qituvchi javobi kutilmoqda. Oynani istalgan vaqtda yopish mumkin.")
+
     def user_panel(self):
         self.user_status = ttk.Label(self.body,font=("Segoe UI",17,"bold"))
         self.user_status.pack(anchor="w",pady=(0,12))
@@ -423,6 +442,9 @@ class Desktop:
         self.detail.pack(fill="x")
         self.inbox.bind("<<ListboxSelect>>",self.show_message)
         ttk.Button(self.body,text="Dars faylini saqlash",command=self.save_file).pack(anchor="w",pady=8)
+        self.leave_status = tk.StringVar(value="")
+        ttk.Label(self.body, textvariable=self.leave_status).pack(anchor="w")
+        ttk.Button(self.body, text="Darsdan chiqish so‘rovi", command=self.request_leave).pack(anchor="w", pady=8)
         self.messages = []
 
     def show_message(self,event=None):
@@ -479,6 +501,10 @@ class Desktop:
                 self.render_cards()
             else:
                 self.user_status.configure(text=data["student"]["name"]+" • "+("Tasdiqlangan" if data["student"]["approved"] else "Tasdiq kutilmoqda"))
+                leave = data["student"].get("leave")
+                self.leave_status.set({"pending":"O‘qituvchi javobi kutilmoqda.",
+                    "approved":"O‘qituvchi chiqishingizni tasdiqladi.",
+                    "declined":"O‘qituvchi so‘rovni rad etdi."}.get(leave,""))
                 if data["messages"]!=self.messages:
                     self.messages=data["messages"]
                     self.inbox.delete(0,"end")
