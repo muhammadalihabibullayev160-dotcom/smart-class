@@ -1,0 +1,6 @@
+classroom.json
+classroom.tmp
+__pycache__/
+build/
+dist/
+*.spec
