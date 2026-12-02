@@ -9,10 +9,15 @@ from urllib.request import build_opener, HTTPCookieProcessor, Request
 from urllib.parse import urlsplit
 from http.cookiejar import CookieJar
 
-BG = "#102747"
-PANEL = "#1b3d65"
-INK = "#e7eefb"
-BLUE = "#437dff"
+BG = "#070b16"
+PANEL = "#111a2d"
+INK = "#e9f4ff"
+BLUE = "#00d8ff"
+VIOLET = "#a78bfa"
+MUTED = "#91a6c4"
+BORDER = "#263654"
+GREEN = "#46f2b0"
+AMBER = "#ffc66d"
 
 
 class Client:
@@ -44,14 +49,30 @@ class Desktop:
         style.theme_use("clam")
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=INK, font=("Segoe UI", 11))
-        style.configure("TButton", font=("Segoe UI", 11), padding=9)
-        style.configure("Accent.TButton", background=BLUE, foreground="white")
+        style.configure("TButton", font=("Segoe UI", 11, "bold"), padding=10,
+                        background=PANEL, foreground=INK, bordercolor=BORDER,
+                        lightcolor=PANEL, darkcolor=PANEL)
+        style.map("TButton", background=[("active", "#243956")], foreground=[("active", BLUE)])
+        style.configure("Accent.TButton", background=BLUE, foreground=BG, bordercolor=BLUE)
+        style.map("Accent.TButton", background=[("active", VIOLET)], foreground=[("active", BG)])
+        style.configure("TEntry", fieldbackground=PANEL, foreground=INK, insertcolor=INK,
+                        bordercolor=BORDER, padding=9)
+        style.configure("TCombobox", fieldbackground=PANEL, foreground=INK,
+                        background=PANEL, arrowcolor=BLUE, padding=8)
+        style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", INK)])
+        style.configure("TRadiobutton", background=BG, foreground=MUTED, padding=4)
+        style.map("TRadiobutton", foreground=[("selected", BLUE), ("active", INK)],
+                  background=[("active", PANEL)])
+        style.configure("Vertical.TScrollbar", background=PANEL, troughcolor=BG, arrowcolor=BLUE)
         style.configure("Treeview", font=("Segoe UI", 11), rowheight=32,
                         background=PANEL, fieldbackground=PANEL, foreground=INK)
         self.header = ttk.Frame(self.root, padding=22)
         self.header.pack(fill="x")
+        tk.Label(self.header, text="SC", font=("Segoe UI", 19, "bold"), bg=BLUE, fg=BG, padx=10, pady=5).pack(side="left", padx=(0, 12))
         ttk.Label(self.header, text="SmartClass Pro", font=("Segoe UI", 25, "bold")).pack(side="left")
-        ttk.Label(self.header, text=role.upper()).pack(side="right")
+        tk.Label(self.header, text="●  "+role.upper(), bg=PANEL, fg=GREEN, padx=16, pady=9,
+                 font=("Segoe UI", 11, "bold")).pack(side="right")
+        tk.Frame(self.root, bg=BORDER, height=1).pack(fill="x")
         self.body = ttk.Frame(self.root, padding=22)
         self.body.pack(fill="both", expand=True)
         self.status = tk.StringVar(value="")
@@ -119,10 +140,10 @@ class Desktop:
         self.started = time.monotonic()
         self.filter = tk.StringVar(value="Barchasi")
         self.search = tk.StringVar()
-        sidebar = tk.Frame(self.body, bg="#0a203e", width=185)
+        sidebar = tk.Frame(self.body, bg="#0d1425", width=185)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
-        tk.Label(sidebar, text="▣  SINF NAZORATI", bg="#0a203e", fg=INK,
+        tk.Label(sidebar, text="▣  SINF NAZORATI", bg="#0d1425", fg=INK,
                  font=("Segoe UI", 13, "bold")).pack(pady=22)
         main = ttk.Frame(self.body, padding=(14, 0))
         main.pack(side="left", fill="both", expand=True)
@@ -130,21 +151,21 @@ class Desktop:
         self.stats.pack(fill="x")
         self.metrics = []
         for title in ("Jami o‘quvchilar", "Onlayn", "Tasdiq kutilmoqda", "Dars sessiyasi"):
-            card = tk.Frame(self.stats, bg=PANEL, padx=14, pady=12)
+            card = tk.Frame(self.stats, bg=PANEL, padx=14, pady=12, highlightthickness=1, highlightbackground=BORDER)
             card.pack(side="left", fill="x", expand=True, padx=5)
-            tk.Label(card, text=title, bg=PANEL, fg="#a9c7ed").pack(anchor="w")
-            value = tk.Label(card, text="0", bg=PANEL, fg="white", font=("Segoe UI", 20, "bold"))
+            tk.Label(card, text=title, bg=PANEL, fg=MUTED).pack(anchor="w")
+            value = tk.Label(card, text="0", bg=PANEL, fg=(BLUE, GREEN, AMBER, VIOLET)[len(self.metrics)], font=("Segoe UI", 24, "bold"))
             value.pack(anchor="w")
             self.metrics.append(value)
         middle = ttk.Frame(main)
         middle.pack(fill="x", pady=12)
-        preview = tk.Frame(middle, bg=PANEL, padx=18, pady=14)
+        preview = tk.Frame(middle, bg=PANEL, padx=18, pady=14, highlightthickness=1, highlightbackground="#09799a")
         preview.pack(side="left", fill="both", expand=True, padx=(5, 10))
         tk.Label(preview, text="Tanlangan o‘quvchi", bg=PANEL, fg=INK, font=("Segoe UI", 13, "bold")).pack(anchor="w")
-        self.preview = tk.Label(preview, text="▣\nO‘quvchini tanlang", bg="#164c83", fg="white",
+        self.preview = tk.Label(preview, text="▣\nO‘quvchini tanlang", bg="#10253d", fg=BLUE,
                                 font=("Segoe UI", 18, "bold"), height=5, wraplength=350)
         self.preview.pack(fill="both", expand=True, pady=8)
-        self.code = tk.Label(preview, text="", bg=PANEL, fg="#b9d6fa")
+        self.code = tk.Label(preview, text="", bg=PANEL, fg=BLUE)
         self.code.pack(anchor="w")
         actions = ttk.Frame(middle)
         actions.pack(side="left", fill="both", expand=True)
@@ -155,34 +176,35 @@ class Desktop:
             ("↗ Barchaga havola", lambda: self.compose("link", True)), ("▥ Hisobot", self.report_dialog),
         ]
         for i, (label, command) in enumerate(commands):
-            button = tk.Button(actions, text=label, command=command, bg="#24568c" if i % 2 == 0 else "#384c9b",
-                               fg="white", activebackground=BLUE, activeforeground="white", relief="flat",
+            button = tk.Button(actions, text=label, command=command, bg="#102239" if i % 2 == 0 else "#211b3b",
+                               fg=BLUE if i % 2 == 0 else VIOLET, activebackground=BLUE, activeforeground=BG, relief="flat",
+                               highlightthickness=1, highlightbackground="#16647a" if i % 2 == 0 else "#604598",
                                font=("Segoe UI", 12, "bold"), height=3, wraplength=125)
             button.grid(row=i//4, column=i%4, sticky="nsew", padx=4, pady=4)
         for i in range(4):
             actions.columnconfigure(i, weight=1)
         for i in range(2):
             actions.rowconfigure(i, weight=1)
-        roster = tk.Frame(main, bg="#eaf2ff", padx=12, pady=10)
+        roster = tk.Frame(main, bg=BG, padx=12, pady=10)
         roster.pack(fill="both", expand=True)
-        toolbar = tk.Frame(roster, bg="#eaf2ff")
+        toolbar = tk.Frame(roster, bg=BG)
         toolbar.pack(fill="x")
-        self.roster_title = tk.Label(toolbar, text="O‘quvchilar (0)", bg="#eaf2ff", fg="#102747", font=("Segoe UI", 15, "bold"))
+        self.roster_title = tk.Label(toolbar, text="O‘quvchilar (0)", bg=BG, fg=INK, font=("Segoe UI", 15, "bold"))
         self.roster_title.pack(side="left")
         ttk.Entry(toolbar, textvariable=self.search, width=22).pack(side="right", padx=5)
         for label in ("Barchasi", "Onlayn", "Kutilmoqda", "Oflayn"):
             ttk.Radiobutton(toolbar, text=label, value=label, variable=self.filter, command=self.render_cards).pack(side="right", padx=4)
-        self.canvas = tk.Canvas(roster, bg="#eaf2ff", highlightthickness=0)
+        self.canvas = tk.Canvas(roster, bg=BG, highlightthickness=0)
         scroll = ttk.Scrollbar(roster, orient="vertical", command=self.canvas.yview)
         scroll.pack(side="right", fill="y")
         self.canvas.pack(fill="both", expand=True, pady=10)
         self.canvas.configure(yscrollcommand=scroll.set)
-        self.cards = tk.Frame(self.canvas, bg="#eaf2ff")
+        self.cards = tk.Frame(self.canvas, bg=BG)
         window = self.canvas.create_window((0, 0), window=self.cards, anchor="nw")
         self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(window, width=e.width))
         self.cards.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.search.trace_add("write", lambda *_: self.render_cards())
-        bottom = tk.Frame(roster, bg="#eaf2ff")
+        bottom = tk.Frame(roster, bg=BG)
         bottom.pack(fill="x")
         for label, command in (("Barchaga xabar", lambda: self.compose("message", True)),
                                ("Barchaga topshiriq", lambda: self.compose("task", True)),
@@ -193,7 +215,7 @@ class Desktop:
                                ("▣ Onlayn qurilmalar", lambda: self.set_filter("Onlayn")),
                                ("＋ Guruhlar", self.group_dialog), ("✉ Xabarlar", lambda: self.compose("message")),
                                ("▥ Hisobot", self.report_dialog)):
-            tk.Button(sidebar, text=label, command=command, bg="#17385e", fg=INK, anchor="w",
+            tk.Button(sidebar, text=label, command=command, bg=PANEL, fg=INK, anchor="w", activebackground="#203657", activeforeground=BLUE,
                       relief="flat", padx=12, pady=12, font=("Segoe UI", 11, "bold")).pack(fill="x", padx=8, pady=3)
         self.render_cards()
 
@@ -214,20 +236,20 @@ class Desktop:
                    and (self.filter.get()=="Barchasi" or self.device_status(d)==self.filter.get())]
         for n, d in enumerate(devices):
             status = self.device_status(d)
-            card = tk.Frame(self.cards, bg="white", highlightthickness=2,
-                            highlightbackground=BLUE if d["id"]==self.selected_id else "#c8d8ed", padx=4, pady=4)
+            card = tk.Frame(self.cards, bg=PANEL, highlightthickness=2,
+                            highlightbackground=BLUE if d["id"]==self.selected_id else BORDER, padx=4, pady=4)
             card.grid(row=n//6, column=n%6, padx=5, pady=5, sticky="nsew")
-            tile = tk.Label(card, text="▣\n"+status, bg="#1967ac" if status=="Onlayn" else "#687d98",
-                            fg="white", height=3, font=("Segoe UI", 12, "bold"))
+            tile = tk.Label(card, text="▣\n"+status, bg="#0d3036" if status=="Onlayn" else "#20283b",
+                            fg=GREEN if status=="Onlayn" else AMBER if status=="Kutilmoqda" else MUTED, height=3, font=("Segoe UI", 12, "bold"))
             tile.pack(fill="x")
-            name = tk.Label(card, text=d["name"], bg="white", fg="#102747", anchor="w", font=("Segoe UI", 10, "bold"))
+            name = tk.Label(card, text=d["name"], bg=PANEL, fg=INK, anchor="w", font=("Segoe UI", 10, "bold"))
             name.pack(fill="x", pady=4)
             for element in (card, tile, name):
                 element.bind("<Button-1>", lambda e, ident=d["id"]: self.select_device(ident))
         for col in range(6):
             self.cards.columnconfigure(col, weight=1, uniform="device")
         if not devices:
-            tk.Label(self.cards, text="Hozircha o‘quvchilar yo‘q", bg="#eaf2ff", fg="#536b86").grid(row=0,column=0,pady=28)
+            tk.Label(self.cards, text="Hozircha o‘quvchilar yo‘q", bg=BG, fg=MUTED).grid(row=0,column=0,pady=28)
         self.roster_title.configure(text=f"O‘quvchilar ({len(devices)})")
         selected = next((d for d in self.class_data["students"] if d["id"]==self.selected_id), None)
         self.preview.configure(text=f"▣\n{selected['name']}\n{self.device_status(selected)}  •  {selected['group'] or 'Guruhsiz'}" if selected else "▣\nO‘quvchini tanlang")
@@ -253,6 +275,7 @@ class Desktop:
         dialog = tk.Toplevel(self.root)
         dialog.title({"message":"Xabar yuborish","task":"Topshiriq yuborish","link":"Havola yuborish","textfile":"TXT fayl yuborish"}[kind])
         dialog.geometry("500x340")
+        dialog.configure(bg=BG)
         frame = ttk.Frame(dialog,padding=20)
         frame.pack(fill="both",expand=True)
         targets = [("all","Barcha o‘quvchilar")]+[("group:"+g,g) for g in self.class_data["groups"]]+[(d["id"],d["name"]) for d in self.class_data["students"] if d["approved"]]
@@ -260,7 +283,7 @@ class Desktop:
         target = ttk.Combobox(frame,state="readonly",values=[label for _,label in targets])
         target.current(0 if everyone else next((i for i,t in enumerate(targets) if t[0]==self.selected_id),0))
         target.pack(fill="x",pady=7)
-        content = tk.Text(frame,height=7,wrap="word")
+        content = tk.Text(frame,height=7,wrap="word",bg=PANEL,fg=INK,insertbackground=BLUE,relief="flat",padx=10,pady=10)
         content.pack(fill="both",expand=True)
         if kind=="textfile":
             def choose():
@@ -284,6 +307,7 @@ class Desktop:
         dialog=tk.Toplevel(self.root)
         dialog.title("Amallar tarixi")
         dialog.geometry("760x450")
+        dialog.configure(bg=BG)
         history=tk.Listbox(dialog,bg=PANEL,fg=INK)
         history.pack(fill="both",expand=True,padx=16,pady=16)
         for entry in reversed(self.class_data["history"]):
