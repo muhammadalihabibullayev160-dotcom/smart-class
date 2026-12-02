@@ -3,14 +3,14 @@ import json
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, filedialog
+from tkinter import ttk, filedialog, simpledialog, messagebox
 from pathlib import Path
 from urllib.request import build_opener, HTTPCookieProcessor, Request
 from urllib.parse import urlsplit
 from http.cookiejar import CookieJar
 
-BG = "#0b1220"
-PANEL = "#142034"
+BG = "#102747"
+PANEL = "#1b3d65"
 INK = "#e7eefb"
 BLUE = "#437dff"
 
@@ -36,8 +36,8 @@ class Desktop:
         self.client = None
         self.root = tk.Tk()
         self.root.title("SmartClass Pro — " + ("Admin" if role == "admin" else "User"))
-        self.root.geometry("1100x720")
-        self.root.minsize(760, 540)
+        self.root.geometry("1400x850")
+        self.root.minsize(1050, 650)
         self.root.configure(bg=BG)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style()
@@ -114,39 +114,180 @@ class Desktop:
         self.refresh()
 
     def admin_panel(self):
-        self.code = ttk.Label(self.body, font=("Segoe UI", 16, "bold"))
-        self.code.pack(anchor="w", pady=(0, 12))
-        columns = ttk.Panedwindow(self.body, orient="horizontal")
-        columns.pack(fill="both", expand=True)
-        left = ttk.Frame(columns, padding=10)
-        right = ttk.Frame(columns, padding=10)
-        columns.add(left, weight=3)
-        columns.add(right, weight=2)
-        ttk.Label(left, text="O‘quvchilar", font=("Segoe UI", 17, "bold")).pack(anchor="w")
-        self.devices = ttk.Treeview(left, columns=("name","status","group"), show="headings", selectmode="browse")
-        for col, title in (("name","Ism"),("status","Holat"),("group","Guruh")):
-            self.devices.heading(col,text=title)
-            self.devices.column(col,width=130)
-        self.devices.pack(fill="both", expand=True, pady=8)
-        self.group = ttk.Combobox(left,state="readonly")
-        self.group.pack(fill="x")
-        ttk.Button(left,text="Tanlangan o‘quvchini tasdiqlash",command=self.approve).pack(fill="x",pady=5)
-        self.new_group = ttk.Entry(left)
-        self.new_group.pack(fill="x",pady=(12,0))
-        ttk.Button(left,text="Guruh yaratish",command=self.create_group).pack(fill="x")
-        ttk.Label(right,text="Yuborish",font=("Segoe UI",17,"bold")).pack(anchor="w")
-        self.target = ttk.Combobox(right,state="readonly")
-        self.target.pack(fill="x",pady=5)
-        self.kind = ttk.Combobox(right,state="readonly",values=("Xabar","Topshiriq","Havola","TXT"))
-        self.kind.current(0)
-        self.kind.pack(fill="x")
-        self.message = tk.Text(right,height=7,bg=PANEL,fg=INK,insertbackground=INK,wrap="word")
-        self.message.pack(fill="x",pady=8)
-        ttk.Button(right,text="TXT tanlash",command=self.choose_file).pack(fill="x")
-        ttk.Button(right,text="Yuborish",style="Accent.TButton",command=self.send).pack(fill="x",pady=5)
-        ttk.Label(right,text="Amallar tarixi").pack(anchor="w",pady=(12,5))
-        self.history = tk.Listbox(right,bg=PANEL,fg=INK,borderwidth=0)
-        self.history.pack(fill="both",expand=True)
+        self.class_data = {"students": [], "groups": [], "history": []}
+        self.selected_id = None
+        self.started = time.monotonic()
+        self.filter = tk.StringVar(value="Barchasi")
+        self.search = tk.StringVar()
+        sidebar = tk.Frame(self.body, bg="#0a203e", width=185)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        tk.Label(sidebar, text="▣  SINF NAZORATI", bg="#0a203e", fg=INK,
+                 font=("Segoe UI", 13, "bold")).pack(pady=22)
+        main = ttk.Frame(self.body, padding=(14, 0))
+        main.pack(side="left", fill="both", expand=True)
+        self.stats = ttk.Frame(main)
+        self.stats.pack(fill="x")
+        self.metrics = []
+        for title in ("Jami o‘quvchilar", "Onlayn", "Tasdiq kutilmoqda", "Dars sessiyasi"):
+            card = tk.Frame(self.stats, bg=PANEL, padx=14, pady=12)
+            card.pack(side="left", fill="x", expand=True, padx=5)
+            tk.Label(card, text=title, bg=PANEL, fg="#a9c7ed").pack(anchor="w")
+            value = tk.Label(card, text="0", bg=PANEL, fg="white", font=("Segoe UI", 20, "bold"))
+            value.pack(anchor="w")
+            self.metrics.append(value)
+        middle = ttk.Frame(main)
+        middle.pack(fill="x", pady=12)
+        preview = tk.Frame(middle, bg=PANEL, padx=18, pady=14)
+        preview.pack(side="left", fill="both", expand=True, padx=(5, 10))
+        tk.Label(preview, text="Tanlangan o‘quvchi", bg=PANEL, fg=INK, font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        self.preview = tk.Label(preview, text="▣\nO‘quvchini tanlang", bg="#164c83", fg="white",
+                                font=("Segoe UI", 18, "bold"), height=5, wraplength=350)
+        self.preview.pack(fill="both", expand=True, pady=8)
+        self.code = tk.Label(preview, text="", bg=PANEL, fg="#b9d6fa")
+        self.code.pack(anchor="w")
+        actions = ttk.Frame(middle)
+        actions.pack(side="left", fill="both", expand=True)
+        commands = [
+            ("✓ Tasdiqlash", self.approve_selected), ("＋ Guruh yaratish", self.group_dialog),
+            ("✉ Xabar yuborish", lambda: self.compose("message")), ("↗ Havola yuborish", lambda: self.compose("link")),
+            ("▤ Topshiriq", lambda: self.compose("task")), ("▣ TXT fayl", lambda: self.compose("textfile")),
+            ("↗ Barchaga havola", lambda: self.compose("link", True)), ("▥ Hisobot", self.report_dialog),
+        ]
+        for i, (label, command) in enumerate(commands):
+            button = tk.Button(actions, text=label, command=command, bg="#24568c" if i % 2 == 0 else "#384c9b",
+                               fg="white", activebackground=BLUE, activeforeground="white", relief="flat",
+                               font=("Segoe UI", 12, "bold"), height=3, wraplength=125)
+            button.grid(row=i//4, column=i%4, sticky="nsew", padx=4, pady=4)
+        for i in range(4):
+            actions.columnconfigure(i, weight=1)
+        for i in range(2):
+            actions.rowconfigure(i, weight=1)
+        roster = tk.Frame(main, bg="#eaf2ff", padx=12, pady=10)
+        roster.pack(fill="both", expand=True)
+        toolbar = tk.Frame(roster, bg="#eaf2ff")
+        toolbar.pack(fill="x")
+        self.roster_title = tk.Label(toolbar, text="O‘quvchilar (0)", bg="#eaf2ff", fg="#102747", font=("Segoe UI", 15, "bold"))
+        self.roster_title.pack(side="left")
+        ttk.Entry(toolbar, textvariable=self.search, width=22).pack(side="right", padx=5)
+        for label in ("Barchasi", "Onlayn", "Kutilmoqda", "Oflayn"):
+            ttk.Radiobutton(toolbar, text=label, value=label, variable=self.filter, command=self.render_cards).pack(side="right", padx=4)
+        self.canvas = tk.Canvas(roster, bg="#eaf2ff", highlightthickness=0)
+        scroll = ttk.Scrollbar(roster, orient="vertical", command=self.canvas.yview)
+        scroll.pack(side="right", fill="y")
+        self.canvas.pack(fill="both", expand=True, pady=10)
+        self.canvas.configure(yscrollcommand=scroll.set)
+        self.cards = tk.Frame(self.canvas, bg="#eaf2ff")
+        window = self.canvas.create_window((0, 0), window=self.cards, anchor="nw")
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(window, width=e.width))
+        self.cards.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.search.trace_add("write", lambda *_: self.render_cards())
+        bottom = tk.Frame(roster, bg="#eaf2ff")
+        bottom.pack(fill="x")
+        for label, command in (("Barchaga xabar", lambda: self.compose("message", True)),
+                               ("Barchaga topshiriq", lambda: self.compose("task", True)),
+                               ("Barchaga havola", lambda: self.compose("link", True))):
+            ttk.Button(bottom, text=label, command=command, style="Accent.TButton").pack(side="right", padx=4)
+        for label, command in (("⌂ Bosh panel", lambda: self.set_filter("Barchasi")),
+                               ("♙ O‘quvchilar", lambda: self.set_filter("Barchasi")),
+                               ("▣ Onlayn qurilmalar", lambda: self.set_filter("Onlayn")),
+                               ("＋ Guruhlar", self.group_dialog), ("✉ Xabarlar", lambda: self.compose("message")),
+                               ("▥ Hisobot", self.report_dialog)):
+            tk.Button(sidebar, text=label, command=command, bg="#17385e", fg=INK, anchor="w",
+                      relief="flat", padx=12, pady=12, font=("Segoe UI", 11, "bold")).pack(fill="x", padx=8, pady=3)
+        self.render_cards()
+
+    def set_filter(self, value):
+        self.filter.set(value)
+        self.render_cards()
+
+    def device_status(self, device):
+        if not device["approved"]:
+            return "Kutilmoqda"
+        return "Onlayn" if time.time()-device["last"] < 15 else "Oflayn"
+
+    def render_cards(self):
+        for child in self.cards.winfo_children():
+            child.destroy()
+        term = self.search.get().casefold()
+        devices = [d for d in self.class_data["students"] if term in d["name"].casefold()
+                   and (self.filter.get()=="Barchasi" or self.device_status(d)==self.filter.get())]
+        for n, d in enumerate(devices):
+            status = self.device_status(d)
+            card = tk.Frame(self.cards, bg="white", highlightthickness=2,
+                            highlightbackground=BLUE if d["id"]==self.selected_id else "#c8d8ed", padx=4, pady=4)
+            card.grid(row=n//6, column=n%6, padx=5, pady=5, sticky="nsew")
+            tile = tk.Label(card, text="▣\n"+status, bg="#1967ac" if status=="Onlayn" else "#687d98",
+                            fg="white", height=3, font=("Segoe UI", 12, "bold"))
+            tile.pack(fill="x")
+            name = tk.Label(card, text=d["name"], bg="white", fg="#102747", anchor="w", font=("Segoe UI", 10, "bold"))
+            name.pack(fill="x", pady=4)
+            for element in (card, tile, name):
+                element.bind("<Button-1>", lambda e, ident=d["id"]: self.select_device(ident))
+        for col in range(6):
+            self.cards.columnconfigure(col, weight=1, uniform="device")
+        if not devices:
+            tk.Label(self.cards, text="Hozircha o‘quvchilar yo‘q", bg="#eaf2ff", fg="#536b86").grid(row=0,column=0,pady=28)
+        self.roster_title.configure(text=f"O‘quvchilar ({len(devices)})")
+        selected = next((d for d in self.class_data["students"] if d["id"]==self.selected_id), None)
+        self.preview.configure(text=f"▣\n{selected['name']}\n{self.device_status(selected)}  •  {selected['group'] or 'Guruhsiz'}" if selected else "▣\nO‘quvchini tanlang")
+
+    def select_device(self, ident):
+        self.selected_id = ident
+        self.render_cards()
+
+    def approve_selected(self):
+        if not self.selected_id:
+            self.status.set("O‘quvchini tanlang.")
+            return
+        device = next(d for d in self.class_data["students"] if d["id"]==self.selected_id)
+        self.update_action("/approve", {"id":self.selected_id, "group":device["group"]})
+
+    def group_dialog(self):
+        name = simpledialog.askstring("Guruh", "Yangi guruh nomi:", parent=self.root)
+        if name and name.strip() and self.update_action("/group", {"name":name}) and self.selected_id:
+            if messagebox.askyesno("Guruh", "Tanlangan o‘quvchini shu guruhga qo‘shamizmi?", parent=self.root):
+                self.update_action("/approve", {"id":self.selected_id,"group":name.strip()[:80]})
+
+    def compose(self, kind, everyone=False):
+        dialog = tk.Toplevel(self.root)
+        dialog.title({"message":"Xabar yuborish","task":"Topshiriq yuborish","link":"Havola yuborish","textfile":"TXT fayl yuborish"}[kind])
+        dialog.geometry("500x340")
+        frame = ttk.Frame(dialog,padding=20)
+        frame.pack(fill="both",expand=True)
+        targets = [("all","Barcha o‘quvchilar")]+[("group:"+g,g) for g in self.class_data["groups"]]+[(d["id"],d["name"]) for d in self.class_data["students"] if d["approved"]]
+        ttk.Label(frame,text="Qabul qiluvchi").pack(anchor="w")
+        target = ttk.Combobox(frame,state="readonly",values=[label for _,label in targets])
+        target.current(0 if everyone else next((i for i,t in enumerate(targets) if t[0]==self.selected_id),0))
+        target.pack(fill="x",pady=7)
+        content = tk.Text(frame,height=7,wrap="word")
+        content.pack(fill="both",expand=True)
+        if kind=="textfile":
+            def choose():
+                path = filedialog.askopenfilename(parent=dialog,filetypes=[("TXT","*.txt")])
+                if path:
+                    try:
+                        if Path(path).stat().st_size>10000:
+                            raise ValueError("TXT fayl 10 KB dan oshmasin.")
+                        value=Path(path).read_text(encoding="utf-8")
+                        content.delete("1.0","end")
+                        content.insert("1.0",value)
+                    except Exception as exc:
+                        messagebox.showerror("TXT",str(exc),parent=dialog)
+            ttk.Button(frame,text="TXT tanlash",command=choose).pack(fill="x")
+        def submit():
+            if self.update_action("/send",{"target":targets[target.current()][0],"kind":kind,"content":content.get("1.0","end-1c")}):
+                dialog.destroy()
+        ttk.Button(frame,text="Yuborish",command=submit,style="Accent.TButton").pack(fill="x",pady=10)
+
+    def report_dialog(self):
+        dialog=tk.Toplevel(self.root)
+        dialog.title("Amallar tarixi")
+        dialog.geometry("760x450")
+        history=tk.Listbox(dialog,bg=PANEL,fg=INK)
+        history.pack(fill="both",expand=True,padx=16,pady=16)
+        for entry in reversed(self.class_data["history"]):
+            history.insert("end",entry["time"]+"  "+entry["event"])
 
     def user_panel(self):
         self.user_status = ttk.Label(self.body,font=("Segoe UI",17,"bold"))
@@ -186,63 +327,19 @@ class Desktop:
             self.status.set(str(exc))
             return False
 
-    def approve(self):
-        rows=self.devices.selection()
-        if rows:
-            self.update_action("/approve",{"id":rows[0],"group":self.group.get()})
-
-    def create_group(self):
-        if self.update_action("/group",{"name":self.new_group.get()}):
-            self.new_group.delete(0,"end")
-
-    def choose_file(self):
-        path=filedialog.askopenfilename(filetypes=[("TXT","*.txt")])
-        if path:
-            try:
-                if Path(path).stat().st_size>10000:
-                    raise ValueError("TXT fayl 10 KB dan kichik bo‘lsin.")
-                content=Path(path).read_text(encoding="utf-8")
-                self.kind.current(3)
-                self.message.delete("1.0","end")
-                self.message.insert("1.0",content)
-            except Exception as exc:
-                self.status.set(str(exc))
-
-    def send(self):
-        index=self.target.current()
-        if index<0:
-            return
-        kind=("message","task","link","textfile")[self.kind.current()]
-        if self.update_action("/send",{"target":self.targets[index][0],"kind":kind,
-                                       "content":self.message.get("1.0","end-1c")}):
-            self.message.delete("1.0","end")
-
     def refresh(self):
         try:
             data=self.client.request("/state")
             if self.role=="admin":
+                self.class_data=data
                 self.code.configure(text="Ulanish kodi: "+data["code"])
-                existing=set(self.devices.get_children())
-                for device in data["students"]:
-                    ident=device["id"]
-                    status=("Faol" if time.time()-device["last"]<15 else "Oflayn") if device["approved"] else "Tasdiq kutilmoqda"
-                    values=(device["name"],status,device["group"])
-                    if ident in existing:
-                        self.devices.item(ident,values=values)
-                        existing.remove(ident)
-                    else:
-                        self.devices.insert("","end",iid=ident,values=values)
-                for ident in existing:
-                    self.devices.delete(ident)
-                self.group["values"]=["",*data["groups"]]
-                old=self.target.current()
-                previous=self.targets[old][0] if hasattr(self,"targets") and old>=0 else "all"
-                self.targets=[("all","Barcha o‘quvchilar")]+[("group:"+g,g) for g in data["groups"]]+[(s["id"],s["name"]) for s in data["students"] if s["approved"]]
-                self.target["values"]=[label for _,label in self.targets]
-                self.target.current(next((i for i,t in enumerate(self.targets) if t[0]==previous),0))
-                self.history.delete(0,"end")
-                for h in reversed(data["history"]):
-                    self.history.insert("end",h["time"]+"  "+h["event"])
+                devices=data["students"]
+                elapsed=int(time.monotonic()-self.started)
+                values=(len(devices),sum(self.device_status(d)=="Onlayn" for d in devices),
+                        sum(not d["approved"] for d in devices),f"{elapsed//3600:02}:{elapsed//60%60:02}:{elapsed%60:02}")
+                for label,value in zip(self.metrics,values):
+                    label.configure(text=str(value))
+                self.render_cards()
             else:
                 self.user_status.configure(text=data["student"]["name"]+" • "+("Tasdiqlangan" if data["student"]["approved"] else "Tasdiq kutilmoqda"))
                 if data["messages"]!=self.messages:
