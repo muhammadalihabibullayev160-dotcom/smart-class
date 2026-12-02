@@ -1,4 +1,4 @@
-# SmartClass Pro 0.5
+# SmartClass Pro 0.6
 
 Windows 10/11 uchun sinf boshqaruvi prototipi. Manba kodini ishga tushirish uchun Python 3.10+ talab etiladi. Internet talab qilinmaydi.
 
@@ -31,3 +31,5 @@ Admin oynasida yangi sinf paroli, ulanish kodi, o‘quvchilar, tasdiqlash, guruh
 ## Boshqaruv paneli
 
 Neon moviy va binafsha aksentli qorong‘i yon menyu, ulanish statistikasi, tanlangan o‘quvchi ma’lumoti, o‘quvchi kartalari, qidiruv, holat filtrlari, xabar, topshiriq, TXT, havola, guruh va tarix tugmalari. Kartalar real ulanish holatidan foydalanadi. Kompyuter ekranlari o‘rnida ulanish holati ko‘rsatiladi.
+
+Neon Edition: ikki qatlamli konturlar, rangli statistika, klaviatura bilan ishlaydigan yorqin harakat tugmalari va yaxshilangan bo‘sh sinf ko‘rinishi.
