@@ -1,4 +1,4 @@
-# SmartClass Pro 1.0
+# SmartClass Pro 1.1
 
 Windows 10/11 uchun sinf boshqaruvi prototipi. Manba kodini ishga tushirish uchun Python 3.10+ talab etiladi. Internet talab qilinmaydi.
 
@@ -41,3 +41,5 @@ Versiya 0.8: yorqin neon kontur va PDF, PNG, JPG, TXT dars materiallari (1 MB ga
 Versiya 0.9: Admin taklif havolasini nusxalab o‘quvchiga beradi. User havola va ismini kiritadi; alohida kod maydoni olib tashlangan. Havoladagi sessiya kodi autentifikatsiya va o‘qituvchi tasdig‘ini saqlaydi. Havolani faqat sinf ishtirokchilariga bering.
 
 Versiya 1.0: mahalliy Admin dasturi yangi sessiya uchun tasodifiy maxfiy kalit yaratadi; qo‘lda parol kiritish talab qilinmaydi. Admin sessiyasi autentifikatsiyadan o‘tadi. Barcha tasdiqlangan o‘quvchilarga fayl yuborish tugmasi mavjud.
+
+Versiya 1.1: o‘quvchi darsdan chiqish so‘rovini yuboradi va o‘qituvchi javobini ko‘radi. Dastur oynasini odatdagi Windows tugmasi bilan erkin yopish mumkin.
