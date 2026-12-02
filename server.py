@@ -16,7 +16,7 @@ args = parser.parse_args()
 if args.host != '127.0.0.1' and not (args.cert and args.key):
     parser.error('LAN uchun administrator tasdiqlagan TLS sertifikat va kalit kerak.')
 secure = bool(args.cert and args.key)
-admin = getpass.getpass('O‘qituvchi uchun yangi maxfiy parol (kamida 12 belgi): ').strip()
+admin = (getpass.getpass('O‘qituvchi uchun yangi maxfiy parol (kamida 12 belgi): ') if sys.stdin.isatty() else sys.stdin.readline()).strip()
 if len(admin) < 12:
     raise SystemExit('Parol juda qisqa.')
 admin_hash = hashlib.sha256(admin.encode()).digest()
