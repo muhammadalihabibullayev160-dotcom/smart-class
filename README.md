@@ -1,6 +1,6 @@
-# SmartClass Pro 0.1
+# SmartClass Pro 0.3
 
-Windows 10/11 uchun sinf boshqaruvi prototipi. Python 3.10+ talab etiladi. Internet talab qilinmaydi.
+Windows 10/11 uchun sinf boshqaruvi prototipi. Manba kodini ishga tushirish uchun Python 3.10+ talab etiladi. Internet talab qilinmaydi.
 
 ## Arxitektura
 
@@ -24,4 +24,6 @@ Bu boshlang‘ich prototip. Xabar, topshiriq va havola yuborish, guruhlar, qo‘
 
 ## Windows EXE
 
-GitHub Actions orqali SmartClass-Pro-Setup.exe nomli bitta o‘rnatuvchi yig‘iladi. O‘rnatish vaqtida Admin (o‘qituvchi) yoki User (o‘quvchi) rejimini tanlang. Ish stolidagi SmartClass Pro yorlig‘i tanlangan rejimni ishga tushiradi. Admin rejimida sinf paroli yaratiladi, User rejimida o‘qituvchi bergan tasdiqlangan HTTPS sinf manzili ochiladi. Python alohida o‘rnatilmaydi. Admin rejimi Windows administrator huquqlarini talab qilmaydi.
+GitHub Actions orqali SmartClass-Pro-Setup.exe nomli bitta o‘rnatuvchi yig‘iladi. O‘rnatishda Admin (o‘qituvchi) yoki User (o‘quvchi) rejimini tanlang. Yorliq tanlangan rejimning alohida Windows oynasini ochadi. Brauzer hamda Python o‘rnatish kerak emas.
+
+Admin oynasida yangi sinf paroli, ulanish kodi, o‘quvchilar, tasdiqlash, guruhlar, xabarlar va tarix mavjud. User oynasida tasdiqlangan sinf manzili, ism, kod va kelgan topshiriqlar aks etadi. Mahalliy sinov odatda 127.0.0.1:8765 orqali ishlaydi. Maktab LAN sozlamasi uchun IT administratori tasdiqlagan sertifikat va manzil bilan avvalgi server parametrlarini Admin yorlig‘iga qo‘shishi mumkin. Windows o‘rnatuvchi va grafik interfeysning Windowsdagi sinovi hali tasdiqlanmagan.

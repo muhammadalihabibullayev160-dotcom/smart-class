@@ -1,4 +1,4 @@
 @echo off
-echo O'qituvchi bergan HTTPS sinf manzilini brauzerda oching.
-echo O'quvchi rejimini tanlang va ulanish kodini kiriting.
+cd /d "%~dp0"
+py -3 launcher.py --role user
 pause

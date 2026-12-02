@@ -1,4 +1,4 @@
-import argparse, os, sys, webbrowser, getpass, hashlib, hmac, json, secrets, ssl, threading, time
+import argparse, os, sys, getpass, hashlib, hmac, json, secrets, ssl, threading, time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
@@ -7,27 +7,6 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 DATA_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "SmartClassPro" if getattr(sys, "frozen", False) else ROOT
 DATA_ROOT.mkdir(parents=True, exist_ok=True)
-parser = argparse.ArgumentParser(description='SmartClass Pro classroom server')
-parser.add_argument('--host', default='127.0.0.1')
-parser.add_argument('--port', type=int, default=8765)
-parser.add_argument('--cert')
-parser.add_argument('--key')
-args = parser.parse_args()
-if args.host != '127.0.0.1' and not (args.cert and args.key):
-    parser.error('LAN uchun administrator tasdiqlagan TLS sertifikat va kalit kerak.')
-secure = bool(args.cert and args.key)
-admin = (getpass.getpass('O‘qituvchi uchun yangi maxfiy parol (kamida 12 belgi): ') if sys.stdin.isatty() else sys.stdin.readline()).strip()
-if len(admin) < 12:
-    raise SystemExit('Parol juda qisqa.')
-admin_hash = hashlib.sha256(admin.encode()).digest()
-del admin
-code = secrets.token_urlsafe(12)
-print('Sinf ulanish kodi:', code)
-lock = threading.RLock()
-store = DATA_ROOT / 'classroom.json'
-data = json.loads(store.read_text(encoding='utf-8')) if store.exists() else {'groups': [], 'messages': [], 'history': []}
-sessions = {}
-students = {}
 
 def save():
     tmp = store.with_suffix('.tmp')
@@ -39,6 +18,10 @@ def log(event):
     save()
 
 class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        if sys.stderr is not None:
+            super().log_message(format, *args)
+
     def reply(self, status, obj, cookie=None):
         body = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(status)
@@ -126,12 +109,42 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404,{})
             return self.reply(200,{})
 
-server = ThreadingHTTPServer((args.host,args.port),Handler)
-if secure:
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ctx.load_cert_chain(args.cert,args.key)
-    server.socket = ctx.wrap_socket(server.socket,server_side=True)
-print(f'SmartClass Pro: {"https" if secure else "http"}://{args.host}:{args.port}')
-if getattr(sys, "frozen", False):
-    webbrowser.open(f'{"https" if secure else "http"}://{args.host}:{args.port}')
-server.serve_forever()
+def create_server(argv=None, password=None):
+    global secure, admin_hash, code, lock, store, data, sessions, students
+    parser = argparse.ArgumentParser(description='SmartClass Pro classroom server')
+    parser.add_argument('--host', default='127.0.0.1')
+    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--cert')
+    parser.add_argument('--key')
+    args = parser.parse_args(argv)
+    if args.host != '127.0.0.1' and not (args.cert and args.key):
+        parser.error('LAN uchun administrator tasdiqlagan TLS sertifikat va kalit kerak.')
+    secure = bool(args.cert and args.key)
+    if password is None:
+        admin = (getpass.getpass('O‘qituvchi uchun yangi maxfiy parol (kamida 12 belgi): ') if sys.stdin.isatty() else sys.stdin.readline()).strip()
+    else:
+        admin = password.strip()
+    if len(admin) < 12:
+        raise ValueError('Parol juda qisqa.')
+    admin_hash = hashlib.sha256(admin.encode()).digest()
+    del admin
+    code = secrets.token_urlsafe(12)
+    if password is None:
+        print('Sinf ulanish kodi:', code, flush=True)
+    lock = threading.RLock()
+    store = DATA_ROOT / 'classroom.json'
+    data = json.loads(store.read_text(encoding='utf-8')) if store.exists() else {'groups': [], 'messages': [], 'history': []}
+    sessions = {}
+    students = {}
+    server = ThreadingHTTPServer((args.host,args.port),Handler)
+    if secure:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(args.cert,args.key)
+        server.socket = ctx.wrap_socket(server.socket,server_side=True)
+    if password is None:
+        print(f'SmartClass Pro: {"https" if secure else "http"}://{args.host}:{args.port}', flush=True)
+    return server
+
+
+if __name__ == "__main__":
+    create_server().serve_forever()
