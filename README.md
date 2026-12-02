@@ -1,4 +1,4 @@
-# SmartClass Pro 0.7
+# SmartClass Pro 0.8
 
 Windows 10/11 uchun sinf boshqaruvi prototipi. Manba kodini ishga tushirish uchun Python 3.10+ talab etiladi. Internet talab qilinmaydi.
 
@@ -35,3 +35,5 @@ Neon moviy va binafsha aksentli qorong‘i yon menyu, ulanish statistikasi, tanl
 Neon Edition: ikki qatlamli konturlar, rangli statistika, klaviatura bilan ishlaydigan yorqin harakat tugmalari va yaxshilangan bo‘sh sinf ko‘rinishi.
 
 Versiya 0.7: yumaloq moviy panellar, och rangli o‘quvchilar bo‘limi va sakkiz ustunli kartalar.
+
+Versiya 0.8: yorqin neon kontur va PDF, PNG, JPG, TXT dars materiallari (1 MB gacha). O‘quvchi kelgan faylni o‘zi tanlab saqlaydi.

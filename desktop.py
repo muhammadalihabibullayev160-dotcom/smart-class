@@ -1,4 +1,5 @@
 """Native Windows classroom messaging interface."""
+import base64
 import json
 import threading
 import time
@@ -9,11 +10,11 @@ from urllib.request import build_opener, HTTPCookieProcessor, Request
 from urllib.parse import urlsplit
 from http.cookiejar import CookieJar
 
-BG = "#102747"
-PANEL = "#1c3d65"
+BG = "#071324"
+PANEL = "#142b48"
 INK = "#edf6ff"
-BLUE = "#4bbcff"
-VIOLET = "#9297ff"
+BLUE = "#00e5ff"
+VIOLET = "#d18aff"
 MUTED = "#91a6c4"
 BORDER = "#42648c"
 GREEN = "#46f2b0"
@@ -30,6 +31,7 @@ def rounded(canvas, x1, y1, x2, y2, radius, **options):
 class Surface(tk.Frame):
     def __init__(self, parent, accent=BLUE, padding=12):
         super().__init__(parent, bg=BG)
+        self.accent = accent
         self.surface = tk.Canvas(self, bg=BG, highlightthickness=0)
         self.surface.place(relwidth=1, relheight=1)
         self.content = tk.Frame(self, bg=PANEL)
@@ -39,8 +41,8 @@ class Surface(tk.Frame):
     def paint(self, event):
         self.surface.delete("all")
         if event.width>30 and event.height>30:
-            rounded(self.surface,2,2,event.width-2,event.height-2,15,
-                    fill=PANEL,outline=BORDER,width=1)
+            rounded(self.surface,2,2,event.width-2,event.height-2,15,fill=PANEL,outline="#29496a",width=5)
+            rounded(self.surface,5,5,event.width-5,event.height-5,12,fill=PANEL,outline=self.accent,width=2)
 
 
 class ActionTile(tk.Canvas):
@@ -67,9 +69,9 @@ class ActionTile(tk.Canvas):
         w,h=self.winfo_width(),self.winfo_height()
         if w<24 or h<24:
             return
-        fill="#345e94" if self.hover else "#234573" if self.accent==BLUE else "#37477d"
-        rounded(self,2,2,w-2,h-2,15,fill=fill,outline="#76b7ef" if self.hover or self.focus_get()==self else BORDER,width=2)
-        self.create_text(w/2,h*.32,text=self.icon,fill="#bdeaff",font=("Segoe UI",25,"bold"))
+        fill="#234767" if self.hover else "#102b47" if self.accent==BLUE else "#302044"
+        rounded(self,2,2,w-2,h-2,15,fill=fill,outline=self.accent,width=3 if self.hover or self.focus_get()==self else 2)
+        self.create_text(w/2,h*.32,text=self.icon,fill=self.accent,font=("Segoe UI",25,"bold"))
         self.create_text(w/2,h*.74,text=self.label,fill=INK,width=max(20,w-18),font=("Segoe UI",11,"bold"))
 
 
@@ -93,7 +95,7 @@ class Desktop:
         self.server = None
         self.client = None
         self.root = tk.Tk()
-        self.root.title("SmartClass Pro v0.7 — " + ("Admin" if role == "admin" else "User"))
+        self.root.title("SmartClass Pro v0.8 — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
         self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
@@ -228,7 +230,7 @@ class Desktop:
         commands = [
             ("✓ Tasdiqlash", self.approve_selected), ("＋ Guruh yaratish", self.group_dialog),
             ("✉ Xabar yuborish", lambda: self.compose("message")), ("↗ Havola yuborish", lambda: self.compose("link")),
-            ("▤ Topshiriq", lambda: self.compose("task")), ("▣ TXT fayl", lambda: self.compose("textfile")),
+            ("▤ Topshiriq", lambda: self.compose("task")), ("▣ Fayl yuborish", lambda: self.compose("attachment")),
             ("↗ Barchaga havola", lambda: self.compose("link", True)), ("▥ Hisobot", self.report_dialog),
         ]
         for i, (label, command) in enumerate(commands):
@@ -335,7 +337,7 @@ class Desktop:
 
     def compose(self, kind, everyone=False):
         dialog = tk.Toplevel(self.root)
-        dialog.title({"message":"Xabar yuborish","task":"Topshiriq yuborish","link":"Havola yuborish","textfile":"TXT fayl yuborish"}[kind])
+        dialog.title({"message":"Xabar yuborish","task":"Topshiriq yuborish","link":"Havola yuborish","textfile":"TXT fayl yuborish","attachment":"Dars fayli yuborish"}[kind])
         dialog.geometry("500x340")
         dialog.configure(bg=BG)
         frame = ttk.Frame(dialog,padding=20)
@@ -347,6 +349,25 @@ class Desktop:
         target.pack(fill="x",pady=7)
         content = tk.Text(frame,height=7,wrap="word",bg=PANEL,fg=INK,insertbackground=BLUE,relief="flat",padx=10,pady=10)
         content.pack(fill="both",expand=True)
+        attachment = {}
+        if kind=="attachment":
+            content.configure(state="disabled")
+            def pick():
+                path = filedialog.askopenfilename(parent=dialog,filetypes=[("Dars materiallari","*.pdf *.png *.jpg *.jpeg *.txt")])
+                if not path:
+                    return
+                try:
+                    selected = Path(path)
+                    if selected.stat().st_size>1000000:
+                        raise ValueError("Fayl 1 MB dan oshmasin.")
+                    attachment.update(filename=selected.name,content=base64.b64encode(selected.read_bytes()).decode("ascii"))
+                    content.configure(state="normal")
+                    content.delete("1.0","end")
+                    content.insert("1.0",selected.name)
+                    content.configure(state="disabled")
+                except Exception as exc:
+                    messagebox.showerror("Fayl",str(exc),parent=dialog)
+            ttk.Button(frame,text="PDF / rasm / TXT tanlash",command=pick).pack(fill="x")
         if kind=="textfile":
             def choose():
                 path = filedialog.askopenfilename(parent=dialog,filetypes=[("TXT","*.txt")])
@@ -361,7 +382,13 @@ class Desktop:
                         messagebox.showerror("TXT",str(exc),parent=dialog)
             ttk.Button(frame,text="TXT tanlash",command=choose).pack(fill="x")
         def submit():
-            if self.update_action("/send",{"target":targets[target.current()][0],"kind":kind,"content":content.get("1.0","end-1c")}):
+            payload={"target":targets[target.current()][0],"kind":kind,"content":content.get("1.0","end-1c")}
+            if kind=="attachment":
+                if not attachment:
+                    messagebox.showinfo("Fayl","Avval fayl tanlang.",parent=dialog)
+                    return
+                payload.update(attachment)
+            if self.update_action("/send",payload):
                 dialog.destroy()
         ttk.Button(frame,text="Yuborish",command=submit,style="Accent.TButton").pack(fill="x",pady=10)
 
@@ -384,7 +411,7 @@ class Desktop:
         self.detail = tk.Text(self.body,height=8,bg=PANEL,fg=INK,wrap="word",state="disabled")
         self.detail.pack(fill="x")
         self.inbox.bind("<<ListboxSelect>>",self.show_message)
-        ttk.Button(self.body,text="TXT faylni saqlash",command=self.save_file).pack(anchor="w",pady=8)
+        ttk.Button(self.body,text="Dars faylini saqlash",command=self.save_file).pack(anchor="w",pady=8)
         self.messages = []
 
     def show_message(self,event=None):
@@ -392,17 +419,30 @@ class Desktop:
         if selection:
             self.detail.configure(state="normal")
             self.detail.delete("1.0","end")
-            self.detail.insert("1.0",self.messages[selection[0]]["content"])
+            message=self.messages[selection[0]]
+            self.detail.insert("1.0",message.get("filename",message["content"]))
             self.detail.configure(state="disabled")
 
     def save_file(self):
         selection=self.inbox.curselection()
-        if not selection or self.messages[selection[0]]["kind"] != "textfile":
-            self.status.set("TXT xabarni tanlang.")
+        if not selection or self.messages[selection[0]]["kind"] not in ("textfile","attachment"):
+            self.status.set("Dars faylini tanlang.")
             return
-        path=filedialog.asksaveasfilename(defaultextension=".txt",filetypes=[("TXT","*.txt")])
+        message=self.messages[selection[0]]
+        filename=message.get("filename","smartclass.txt")
+        suffix=Path(filename).suffix.lower()
+        path=filedialog.asksaveasfilename(initialfile=filename,defaultextension=suffix,filetypes=[("Dars fayli","*"+suffix)])
         if path:
-            Path(path).write_text(self.messages[selection[0]]["content"],encoding="utf-8")
+            try:
+                if Path(path).suffix.lower()!=suffix:
+                    raise ValueError("Fayl kengaytmasi mos emas.")
+                if message["kind"]=="attachment":
+                    Path(path).write_bytes(base64.b64decode(message["content"],validate=True))
+                else:
+                    Path(path).write_text(message["content"],encoding="utf-8")
+                self.status.set("Fayl saqlandi.")
+            except Exception as exc:
+                self.status.set(str(exc))
 
     def update_action(self,path,data):
         try:
@@ -432,7 +472,7 @@ class Desktop:
                     self.messages=data["messages"]
                     self.inbox.delete(0,"end")
                     for m in self.messages:
-                        self.inbox.insert("end",m["kind"]+"  •  "+m["content"][:80].replace("\n"," "))
+                        self.inbox.insert("end",m["kind"]+"  •  "+m.get("filename",m["content"])[:80].replace("\n"," "))
             self.status.set("Ulandi")
         except Exception as exc:
             self.status.set("Ulanish xatosi: "+str(exc))

@@ -1,4 +1,4 @@
-import subprocess, sys, tempfile, shutil, time, urllib.request, urllib.error, http.cookiejar, json
+import base64, subprocess, sys, tempfile, shutil, time, urllib.request, urllib.error, http.cookiejar, json
 from pathlib import Path
 
 with tempfile.TemporaryDirectory() as folder:
@@ -33,6 +33,11 @@ with tempfile.TemporaryDirectory() as folder:
         assert req(student,'/state')['messages'][0]['content']=='Test assignment'
         req(teacher,'/send',{'target':'all','content':'javascript:alert(1)','kind':'link'},400)
         assert len(req(teacher,'/state')['history'])==4
+        encoded=base64.b64encode(b'Classroom worksheet').decode('ascii')
+        req(teacher,'/send',{'target':ident,'kind':'attachment','filename':'worksheet.txt','content':encoded})
+        received=req(student,'/state')['messages'][-1]
+        assert received['filename']=='worksheet.txt' and base64.b64decode(received['content'])==b'Classroom worksheet'
+        print('PASS: classroom document transfer')
         assert (Path(folder)/'classroom.json').exists()
         print('PASS: login, roles, approval, groups, messaging, link validation, history')
     finally:

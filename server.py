@@ -1,4 +1,4 @@
-import argparse, os, sys, getpass, hashlib, hmac, json, secrets, ssl, threading, time
+import base64, binascii, argparse, os, sys, getpass, hashlib, hmac, json, secrets, ssl, threading, time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
@@ -100,11 +100,30 @@ class Handler(BaseHTTPRequestHandler):
                 st['approved'] = True; st['group'] = p.get('group',''); log('Tasdiqlandi: '+st['name'])
             elif self.path == '/send':
                 target = p.get('target'); kind = p.get('kind'); content = str(p.get('content',''))
-                if target not in ['all'] + [x['id'] for x in students.values() if x['approved']] + ['group:'+g for g in data['groups']] or kind not in ['message','task','link','textfile'] or not content.strip() or len(content)>10000:
+                if target not in ['all'] + [x['id'] for x in students.values() if x['approved']] + ['group:'+g for g in data['groups']] or kind not in ['message','task','link','textfile','attachment'] or not content.strip() or len(content)> (1400000 if kind == 'attachment' else 10000):
                     return self.reply(400,{})
                 if kind == 'link' and urlsplit(content).scheme not in ['http','https']:
                     return self.reply(400,{})
-                data['messages'].append({'target':target,'kind':kind,'content':content,'created':time.time()}); log('Yuborildi: '+kind+' / '+target)
+                message = {'target':target,'kind':kind,'content':content,'created':time.time()}
+                if kind == 'attachment':
+                    name = str(p.get('filename',''))
+                    suffix = Path(name).suffix.lower()
+                    if len(name)>120 or name != Path(name).name or any(c in name for c in '/\\:') or suffix not in ('.pdf','.png','.jpg','.jpeg','.txt'):
+                        return self.reply(400,{})
+                    try:
+                        raw = base64.b64decode(content,validate=True)
+                    except (ValueError,binascii.Error):
+                        return self.reply(400,{})
+                    signatures = {'.pdf':b'%PDF-', '.png':b'\x89PNG\r\n\x1a\n', '.jpg':b'\xff\xd8\xff', '.jpeg':b'\xff\xd8\xff'}
+                    if not raw or len(raw)>1000000 or (suffix in signatures and not raw.startswith(signatures[suffix])):
+                        return self.reply(400,{})
+                    if suffix == '.txt':
+                        try:
+                            raw.decode('utf-8')
+                        except UnicodeError:
+                            return self.reply(400,{})
+                    message['filename'] = name
+                data['messages'].append(message); log('Yuborildi: '+kind+' / '+target)
             else:
                 return self.reply(404,{})
             return self.reply(200,{})
