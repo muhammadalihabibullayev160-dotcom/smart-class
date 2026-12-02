@@ -1,6 +1,7 @@
 """Native Windows classroom messaging interface."""
 import base64
 import json
+import secrets
 import threading
 import time
 import tkinter as tk
@@ -95,7 +96,7 @@ class Desktop:
         self.server = None
         self.client = None
         self.root = tk.Tk()
-        self.root.title("SmartClass Pro v0.9 — " + ("Admin" if role == "admin" else "User"))
+        self.root.title("SmartClass Pro v1.0 — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
         self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
@@ -145,7 +146,7 @@ class Desktop:
     def login(self):
         ttk.Label(self.body, text="Sinfga kirish", font=("Segoe UI", 20, "bold")).pack(anchor="w")
         if self.role == "admin":
-            self.password = self.field("Yangi sinf paroli (kamida 12 belgi)", secret=True)
+            ttk.Label(self.body, text="Yangi dars sessiyasini boshlang. Sessiya uchun alohida maxfiy kalit avtomatik yaratiladi.").pack(anchor="w", pady=12)
         else:
             self.address = self.field("O‘qituvchidan olingan taklif havolasi", secret=True)
             self.name = self.field("Ismingiz")
@@ -155,9 +156,7 @@ class Desktop:
     def connect(self):
         try:
             if self.role == "admin":
-                password = self.password.get().strip()
-                if len(password) < 12:
-                    raise ValueError("Parol kamida 12 belgi bo‘lsin.")
+                password = secrets.token_urlsafe(32)
                 import server
                 self.server = server.create_server(self.server_args, password=password)
                 threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -265,7 +264,8 @@ class Desktop:
         self.search.trace_add("write", lambda *_: self.render_cards())
         bottom = tk.Frame(roster, bg="#e6effb")
         bottom.pack(fill="x")
-        for label, command in (("Barchaga xabar", lambda: self.compose("message", True)),
+        for label, command in (("Barchaga fayl", lambda: self.compose("attachment", True)),
+                               ("Barchaga xabar", lambda: self.compose("message", True)),
                                ("Barchaga topshiriq", lambda: self.compose("task", True)),
                                ("Barchaga havola", lambda: self.compose("link", True))):
             ttk.Button(bottom, text=label, command=command, style="Accent.TButton").pack(side="right", padx=4)
@@ -322,7 +322,7 @@ class Desktop:
             empty.grid(row=0, column=0, columnspan=8, sticky="ew", pady=12, padx=8)
             tk.Label(empty,text="▣",fg="#347abb",bg="#f4f8ff",font=("Segoe UI",32)).pack(pady=(30,6))
             tk.Label(empty,text=text,fg="#102747",bg="#f4f8ff",font=("Segoe UI",17,"bold")).pack()
-            tk.Label(empty,text="Ulanish kodi orqali sinfga qo‘shiling.",fg="#537397",bg="#f4f8ff").pack(pady=(8,30))
+            tk.Label(empty,text="O‘qituvchining taklif havolasi orqali sinfga qo‘shiling.",fg="#537397",bg="#f4f8ff").pack(pady=(8,30))
         self.roster_title.configure(text=f"O‘quvchilar ({len(devices)})")
         selected = next((d for d in self.class_data["students"] if d["id"]==self.selected_id), None)
         self.preview.configure(text=f"▣\n{selected['name']}\n{self.device_status(selected)}  •  {selected['group'] or 'Guruhsiz'}" if selected else "▣\nO‘quvchini tanlang")
@@ -355,6 +355,8 @@ class Desktop:
         ttk.Label(frame,text="Qabul qiluvchi").pack(anchor="w")
         target = ttk.Combobox(frame,state="readonly",values=[label for _,label in targets])
         target.current(0 if everyone else next((i for i,t in enumerate(targets) if t[0]==self.selected_id),0))
+        if everyone:
+            target.configure(state="disabled")
         target.pack(fill="x",pady=7)
         content = tk.Text(frame,height=7,wrap="word",bg=PANEL,fg=INK,insertbackground=BLUE,relief="flat",padx=10,pady=10)
         content.pack(fill="both",expand=True)
