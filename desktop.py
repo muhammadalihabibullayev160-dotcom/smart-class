@@ -1,6 +1,7 @@
 """Native Windows classroom messaging interface."""
 import base64
 import json
+import csv
 import secrets
 import threading
 import time
@@ -96,7 +97,7 @@ class Desktop:
         self.server = None
         self.client = None
         self.root = tk.Tk()
-        self.root.title("SmartClass Pro v1.1 — " + ("Admin" if role == "admin" else "User"))
+        self.root.title("SmartClass Pro v1.2 — " + ("Admin" if role == "admin" else "User"))
         self.root.geometry("1400x850")
         self.root.option_add("*Font", ("Segoe UI", 10))
         self.root.minsize(1050, 650)
@@ -410,10 +411,34 @@ class Desktop:
         dialog.title("Amallar tarixi")
         dialog.geometry("760x450")
         dialog.configure(bg=BG)
+        ttk.Button(dialog, text="Davomatni CSV faylga saqlash", command=self.export_attendance).pack(anchor="w", padx=16, pady=8)
         history=tk.Listbox(dialog,bg=PANEL,fg=INK)
         history.pack(fill="both",expand=True,padx=16,pady=16)
         for entry in reversed(self.class_data["history"]):
             history.insert("end",entry["time"]+"  "+entry["event"])
+
+    def export_attendance(self):
+        path = filedialog.asksaveasfilename(parent=self.root,
+            initialfile="SmartClass-davomat.csv", defaultextension=".csv",
+            filetypes=[("CSV", "*.csv")])
+        if not path:
+            return
+        def safe_cell(value):
+            value = str(value)
+            if value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+                return "'" + value
+            return value
+        try:
+            with open(path, "w", encoding="utf-8-sig", newline="") as output:
+                writer = csv.writer(output)
+                writer.writerow(["Ism", "Guruh", "Ulanish holati", "Darsdan chiqish so‘rovi"])
+                for student in self.class_data["students"]:
+                    writer.writerow([safe_cell(student["name"]), safe_cell(student["group"]),
+                        self.device_status(student), {"pending":"Kutilmoqda","approved":"Tasdiqlangan",
+                            "declined":"Rad etilgan"}.get(student.get("leave"), "")])
+            self.status.set("Davomat hisoboti saqlandi.")
+        except OSError as exc:
+            messagebox.showerror("Hisobot", str(exc), parent=self.root)
 
     def leave_dialog(self):
         pending = [student for student in self.class_data["students"] if student.get("leave") == "pending"]
