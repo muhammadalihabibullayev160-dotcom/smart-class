@@ -1,4 +1,4 @@
-# SmartClass Pro 1.1
+# SmartClass Pro 1.2
 
 Windows 10/11 uchun sinf boshqaruvi prototipi. Manba kodini ishga tushirish uchun Python 3.10+ talab etiladi. Internet talab qilinmaydi.
 
@@ -43,3 +43,15 @@ Versiya 0.9: Admin taklif havolasini nusxalab o‘quvchiga beradi. User havola v
 Versiya 1.0: mahalliy Admin dasturi yangi sessiya uchun tasodifiy maxfiy kalit yaratadi; qo‘lda parol kiritish talab qilinmaydi. Admin sessiyasi autentifikatsiyadan o‘tadi. Barcha tasdiqlangan o‘quvchilarga fayl yuborish tugmasi mavjud.
 
 Versiya 1.1: o‘quvchi darsdan chiqish so‘rovini yuboradi va o‘qituvchi javobini ko‘radi. Dastur oynasini odatdagi Windows tugmasi bilan erkin yopish mumkin.
+
+## Versiya 1.2
+
+Hisobot oynasidan joriy darsdagi o‘quvchilar, guruhlar, ulanish holati va chiqish so‘rovlari CSV faylga saqlanadi.
+
+## O‘rganilgan ochiq kodli loyihalar
+
+- [Chamilo](https://github.com/chamilo/chamilo-lms) — davomat, topshiriqlar, guruhlar va hisobotlar.
+- [LAMS](https://github.com/lamsfoundation/lams) — individual va guruhli dars faoliyatlari.
+- [GradeBook](https://github.com/daulric-dev/gb) — davomat, topshiriqlar va o‘quvchi portali.
+
+SmartClass CSV hisoboti mustaqil yozilgan, boshqa loyihalardan manba kodi ko‘chirilmagan.
